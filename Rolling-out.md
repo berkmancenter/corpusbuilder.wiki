@@ -53,6 +53,9 @@ CorpusBuilder exposes JavaScript library to be used within the app that integrat
 To compile the CorpusBuilder JavaScript libraries and styles (to be pulled by ShariaSource):
 
 ```bash
+yarn install
+```
+```bash
 RAILS_ENV=production bundle exec rails webpacker:compile
 ```
 
