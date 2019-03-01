@@ -33,6 +33,17 @@ When a new document is created, it's in the *initial* state (documents also foll
 
 One of the most important aspects of what CorpusBuilder gives to its user, is the **versioned** nature of the data it stores. It follows the way of work of the `git` version control system. CorpusBuilder has notions of branches, revisions, commits, revision-diffs and branch merges (along with merge conflicts and conflicts resolution). Those follow their `git` counterparts: branches are lightweight *pointers* to revisions. The changes within the system aren't stored as diff-patches like it is in `git` — it's a subtlety no user should be concerned with though.
 
+### Surfaces, Lines and Graphemes
+Let's have a bird-eye view look at the data-model in CorpusBuilder. The smallest information bit stored at the `PostgreSQL` table's row level is a `Grapheme`. These are used to model the Unicode [code-points](https://en.wikipedia.org/wiki/Code_point) along with the information about their spatial and logical ordering within a block of text they are contained in.
+
+As an example: let's consider the word "dog". Having it come from the OCR'ed document, we'd not only get an information about the distinct three letters that comprise the word. We'd also get their spatial positioning on the page. Now knowing how the [Unicode bidirectional algorithm](https://www.w3.org/International/articles/inline-bidi-markup/uba-basics) works, we can notice that the text "الكلب" along with its spatial positioning values bring in one additional type of an information: the logical positioning. Arabic text is usually presented in the right-to-left order and this simple rule gets very complex in the presence of other script-characters in the sentence. The ordering of Unicode code-points coming from the OCR backend gives an an information on how to correctly reconstruct the data as a proper text no matter the processing we might decide to apply.
+
+This is exactly what the `graphemes` table in the database models. The `Grapheme`  Ruby class in CorpusBuilder is an abstraction over that table's row - in a typical for a `Ruby On Rails` application manner.
+
+We found it useful to group the individual line-level graphemes together. The database includes the `zones` table with the `Zone` class on the app's code side. We sometimes refer to those as "lines". The purpose of those is very straight forward — grouping graphemes together in a `1-*` manner via the `zone_id` foreign key on `graphemes`. The `zones` table introduces its own order with the use of the `position_weight` column. This made the abstraction very flexible, allowing for further work on e.g. layout analysis and improvements.
+
+The yet-more-general grouping for graphemes is a "surface". It's modeled with the `surfaces` database table which is abstracted by the `Surface` class / model. It models individual document pages and groups lines together. It also holds an information about the scanned image given page was constructed from.
+
 ### Models
 
 The following sections give an overview of the main models / tables used in CorpusBuilder. (this list isn't extensive)
